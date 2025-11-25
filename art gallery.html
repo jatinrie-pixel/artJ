@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>JATIN'S ART GALLERY</title>
+<meta name="description" content="JATIN'S ART GALLERY — art supplies, brushes, paints, canvas. Demo single-file store with owner editing and theme customization." />
+<meta name="keywords" content="art, paints, brushes, canvas, sketchbook, art supplies" />
+<meta property="og:title" content="JATIN'S ART GALLERY" />
+<meta property="og:description" content="Buy art supplies and discover a community of artists." />
+<meta property="og:type" content="website" />
+<style>
+  /* ---------------- THEME & BASE ---------------- */
+  :root{
+    --main:#ff6f61;
+    --accent:#ffb347;
+    --bg:#fffaf4;
+    --card:#ffffff;
+    --muted:#6b6b6b;
+    --text:#111827;
+    --radius:12px;
+    --maxw:1100px;
+    --glass: rgba(255,255,255,0.6);
+  }
+  [data-theme="dark"]{
+    --bg:#071126; --card:#071730; --text:#e6eef8; --muted:#9fb1c9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Arial; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased;}
+  .app{max-width:var(--maxw);margin:18px auto;padding:18px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-radius:12px;background:linear-gradient(90deg,var(--main),var(--accent));color:#fff}
+  .brand{display:flex;gap:12px;align-items:center}
+  .brand h1{margin:0;font-size:18px}
+  nav.top{display:flex;gap:8px;align-items:center}
+  nav.top button{background:transparent;border:0;color:inherit;cursor:pointer;padding:8px 10px;border-radius:8px;font-weight:700}
+  nav.top button.active{box-shadow:0 6px 20px rgba(0,0,0,0.12);background:rgba(255,255,255,0.12)}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+  .btn-primary{background:var(--main);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.12);color:#fff}
+  .banner{display:flex;gap:18px;align-items:center;padding:22px;border-radius:12px;margin-top:14px;background:linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06))}
+  .tabs{margin-top:18px;background:transparent;border-radius:10px;padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}
+  .tab{padding:10px 12px;border-radius:10px;background:transparent;border:1px solid transparent;cursor:pointer}
+  .tab.active{background:var(--card);box-shadow:0 8px 20px rgba(2,6,23,0.06);border-color:rgba(0,0,0,0.04)}
+  main{margin-top:18px}
+
+  /* Layout and grid */
+  .grid{display:grid;gap:14px}
+  .products-grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));display:grid}
+  .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.06);display:flex;flex-direction:column;gap:10px}
+  .media{height:160px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#fff,#fff7f6)}
+  .media img{width:100%;height:100%;object-fit:cover}
+  .meta{display:flex;justify-content:space-between;align-items:center}
+  .price{color:var(--main);font-weight:800}
+  .small{font-size:13px;color:var(--muted)}
+
+  /* cart */
+  .cart-btn{position:relative}
+  .cart-count{position:absolute;top:-8px;right:-10px;background:#111;color:#fff;padding:4px 8px;border-radius:999px;font-size:12px}
+  .cart-panel{position:fixed;right:18px;bottom:18px;width:360px;max-height:70vh;overflow:auto;padding:12px;border-radius:12px;background:var(--card);box-shadow:0 20px 60px rgba(2,6,23,0.16);transform:translateY(8px);opacity:0;pointer-events:none;transition:all .18s}
+  .cart-panel.open{opacity:1;transform:translateY(0);pointer-events:auto}
+  .cart-item{display:flex;gap:8px;align-items:center;padding:6px;border-radius:8px}
+  .cart-item img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+
+  /* owner panel */
+  .owner-panel{background:linear-gradient(180deg,#fffef8,#fff7f0);padding:12px;border-radius:12px;display:none}
+  .owner-panel.open{display:block}
+
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;visibility:hidden;opacity:0;transition:.12s}
+  .modal.open{visibility:visible;opacity:1}
+  .modal .box{background:var(--card);padding:14px;border-radius:10px;max-width:920px;width:94%;max-height:90vh;overflow:auto}
+
+  /* responsive */
+  @media (max-width:880px){
+    .banner{flex-direction:column}
+    header{flex-direction:column;align-items:flex-start;gap:10px}
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div style="width:48px;height:48px;border-radius:10px;background:conic-gradient(var(--accent),var(--main),#6b9eff);display:grid;place-items:center">
+        <svg width="26" height="26" viewBox="0 0 24 24"><circle cx="8" cy="8" r="1.1" fill="#fff"/><circle cx="12.5" cy="6" r="1.1" fill="#fff"/><circle cx="16.5" cy="8" r="1.1" fill="#fff"/><path d="M12 3C7 3 3 7 3 10.8S7 18 12 21c5 3 9-1 9-5.6S17 3 12 3z" fill="#fff" opacity="0.12"/></svg>
+      </div>
+      <div>
+        <h1>JATIN'S ART GALLERY</h1>
+        <div class="small">Art supplies • Community • Workshops</div>
+      </div>
+    </div>
+
+    <nav class="top">
+      <button class="btn-ghost" id="tabHomeBtn" onclick="showTab('home')">Home</button>
+      <button class="btn-ghost" id="tabShopBtn" onclick="showTab('shop')">Shop</button>
+      <button class="btn-ghost" id="tabCartBtn" onclick="showTab('cart')">Cart</button>
+      <button class="btn-ghost" id="tabOwnerBtn" onclick="showTab('owner')">Owner</button>
+      <div class="controls">
+        <button class="btn btn-ghost" id="themeToggle" title="Toggle dark mode" onclick="toggleDark()">🌙</button>
+        <button class="btn btn-ghost" onclick="openLogin()">Login</button>
+        <button class="btn btn-ghost cart-btn" onclick="toggleCart()">
+          🛒 Cart <span id="cartCount" class="cart-count">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Banner -->
+  <div class="banner" id="homeTab">
+    <div style="flex:1">
+      <h2 id="heroTitle">Everything artists need — pigments, brushes & canvas</h2>
+      <p id="heroDescription" class="small">High-quality materials, community workshops, and friendly support — curated by local artists.</p>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="showTab('shop')">Shop Now</button>
+        <button class="btn btn-ghost" onclick="showTab('contact')">Contact</button>
+      </div>
+      <div style="margin-top:10px" class="small">Free shipping ₹999+ • Monthly workshops</div>
+    </div>
+    <div style="width:320px">
+      <div style="height:140px;border-radius:10px;background:url('https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&w=1200&q=80') center/cover"></div>
+    </div>
+  </div>
+
+  <!-- Tabs content -->
+  <main>
+    <!-- SHOP TAB -->
+    <section id="shopTab" style="display:none">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <input id="searchInput" placeholder="Search products..." style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)" oninput="renderProducts()">
+        <select id="categorySelect" style="padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)" onchange="renderProducts()">
+          <option value="All">All</option><option>Paints</option><option>Brushes</option><option>Canvas</option><option>Sketchbooks</option><option>Colors</option><option>Accessories</option>
+        </select>
+        <select id="sortSelect" style="padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)" onchange="renderProducts()">
+          <option value="popular">Sort: Popular</option>
+          <option value="price-asc">Price ↑</option>
+          <option value="price-desc">Price ↓</option>
+        </select>
+        <button class="btn btn-ghost" onclick="clearFilters()">Clear</button>
+      </div>
+
+      <div style="margin-top:14px" class="products-grid" id="productsGrid"></div>
+    </section>
+
+    <!-- CART TAB -->
+    <section id="cartTab" style="display:none">
+      <h3>Your Cart</h3>
+      <div id="cartList"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+        <input id="couponInput" placeholder="Discount code" style="padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)">
+        <button class="btn btn-primary" onclick="applyCoupon()">Apply</button>
+        <div style="margin-left:auto">
+          <strong>Total: <span id="cartTotal">₹0</span></strong>
+        </div>
+        <button class="btn btn-primary" onclick="checkout()">Checkout</button>
+      </div>
+    </section>
+
+    <!-- CONTACT TAB -->
+    <section id="contactTab" style="display:none">
+      <h3>Contact</h3>
+      <div style="display:grid;grid-template-columns:1fr 360px;gap:12px;align-items:start">
+        <div>
+          <p class="small">📧 <a href="mailto:Jatinrajpoot000@gmail.com">Jatinrajpoot000@gmail.com</a> • 📞 7771894206</p>
+          <p class="small">Socials: <a href="#" id="instaLink" onclick="setSocial('insta')">Instagram</a> | <a href="#" id="twitterLink" onclick="setSocial('twitter')">Twitter</a></p>
+          <h4>Featured Artist</h4>
+          <div class="card" id="featuredArtist">
+            <div style="display:flex;gap:10px;align-items:center">
+              <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=300&q=60" style="width:84px;height:84px;border-radius:8px;object-fit:cover">
+              <div>
+                <strong id="artistName">Asha Verma</strong>
+                <div class="small" id="artistBio">Contemporary painter focusing on vibrant urban scenes.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h4>Send a message</h4>
+            <form id="contactForm" onsubmit="submitContact(event)">
+              <input id="cfName" class="input" placeholder="Your name" style="width:100%;padding:8px;margin:6px 0" required>
+              <input id="cfEmail" class="input" placeholder="Email" style="width:100%;padding:8px;margin:6px 0" required>
+              <textarea id="cfMsg" class="input" placeholder="Message" style="width:100%;padding:8px;margin:6px 0" rows="4" required></textarea>
+              <button class="btn btn-primary" type="submit">Send</button>
+            </form>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="card">
+            <h4>Newsletter</h4>
+            <input id="nlEmail" placeholder="you@email.com" style="width:100%;padding:8px">
+            <button class="btn btn-primary" onclick="subscribe()">Subscribe</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OWNER TAB -->
+    <section id="ownerTab" style="display:none">
+      <div class="owner-panel" id="ownerPanel">
+        <h3>Owner Dashboard (owner only)</h3>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>Products</strong>
+              <div><button class="btn btn-primary" onclick="openAddProduct()">+ Add product</button></div>
+            </div>
+            <div id="ownerProducts" style="margin-top:12px"></div>
+
+            <div style="margin-top:16px">
+              <strong>Export / Import</strong>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn btn-ghost" onclick="exportData()">Export JSON</button>
+                <input type="file" id="importFile" style="display:none" onchange="importData(event)">
+                <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">Import JSON</button>
+                <button class="btn btn-ghost" onclick="resetSite()">Reset</button>
+              </div>
+            </div>
+
+          </div>
+
+          <div>
+            <strong>Theme & Settings</strong>
+            <div style="margin-top:8px" class="card">
+              <label>Main color</label>
+              <input type="color" id="mainColor" value="#ff6f61" onchange="previewTheme()">
+              <label>Accent color</label>
+              <input type="color" id="accentColor" value="#ffb347" onchange="previewTheme()">
+              <label>Background color</label>
+              <input type="color" id="bgColor" value="#fffaf4" onchange="previewTheme()">
+              <label>Banner image URL</label>
+              <input id="bannerUrl" class="input" placeholder="Banner image URL" oninput="previewTheme()">
+              <div style="margin-top:8px;display:flex;gap:8px">
+                <button class="btn btn-primary" onclick="saveTheme()">Save Theme</button>
+                <button class="btn btn-ghost" onclick="resetTheme()">Reset Theme</button>
+              </div>
+            </div>
+
+            <div style="margin-top:12px" class="card">
+              <strong>Discount Codes</strong>
+              <div id="discountsList" style="margin-top:8px"></div>
+              <input id="discCode" placeholder="CODE10" class="input" style="margin-top:6px">
+              <input id="discPct" placeholder="Percent" type="number" class="input" style="margin-top:6px">
+              <button class="btn btn-primary" onclick="addDiscount()">Add</button>
+            </div>
+
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <strong>Sales Dashboard</strong>
+          <div id="salesCards" style="display:flex;gap:8px;margin-top:8px"></div>
+        </div>
+
+      </div>
+      <!-- owner login prompt if not owner -->
+      <div id="ownerLoginPrompt" style="display:none;margin-top:12px" class="card">
+        <h4>Owner Login Required</h4>
+        <input id="ownerEmail" class="input" placeholder="Owner email" style="margin-top:8px">
+        <input id="ownerPass" class="input" placeholder="Password" type="password" style="margin-top:6px">
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="ownerLogin()">Login</button>
+          <button class="btn btn-ghost" onclick="ownerLogout()">Logout</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="margin-top:20px" id="footer">
+    <div class="small">© 2025 JATIN'S ART GALLERY • Built as demo</div>
+  </footer>
+</div>
+
+<!-- cart panel (floating) -->
+<div id="floatingCart" class="cart-panel" aria-hidden="true" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center"><strong>Your Cart</strong><button class="btn btn-ghost" onclick="toggleCart()">Close</button></div>
+  <div id="floatingCartItems" style="margin-top:12px"></div>
+  <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+    <div><div class="small">Total</div><div id="floatingTotal" style="font-weight:800">₹0</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <input id="floatingCoupon" placeholder="Coupon code" class="input">
+      <button class="btn btn-primary" onclick="applyCoupon('floating')">Apply</button>
+      <button class="btn btn-primary" onclick="checkout()">Checkout</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal -->
+<div id="modal" class="modal" onclick="closeModal(event)">
+  <div class="box" id="modalBox" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+/* ---------------- Persistence & Data ---------------- */
+const OWNER_EMAIL = 'jatinrajpoot000@gmail.com';
+const OWNER_PASS = 'admin123';
+
+const defaultProducts = [
+  { id:'p1', name:'Acrylic Paint Set (12)', price:599, category:'Paints', img:'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=700&q=80', stock:12, reviews:[], sales:0, description:'Vibrant acrylic set.'},
+  { id:'p2', name:'Watercolor Pan Set (24)', price:749, category:'Paints', img:'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=700&q=80', stock:8, reviews:[], sales:0, description:'Professional pigments.'},
+  { id:'p3', name:'Synthetic Brush Set (6)', price:349, category:'Brushes', img:'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=700&q=80', stock:20, reviews:[], sales:0, description:'Versatile brushes.'},
+  { id:'p4', name:'Stretched Canvas 16x20"', price:899, category:'Canvas', img:'https://images.unsplash.com/photo-1616627984243-85b6a14a3e36?auto=format&fit=crop&w=700&q=80', stock:6, reviews:[], sales:0, description:'Archival canvas.'},
+  { id:'p5', name:'Spiral Sketchbook A4', price:349, category:'Sketchbooks', img:'https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=700&q=80', stock:30, reviews:[], sales:0, description:'Smooth paper.'},
+  { id:'p6', name:'Pastel Chalks Set', price:299, category:'Colors', img:'https://images.unsplash.com/photo-1506459225024-1428097a7e18?auto=format&fit=crop&w=700&q=80', stock:15, reviews:[], sales:0, description:'Soft pastels.'},
+  { id:'p7', name:'Palette Knife', price:149, category:'Accessories', img:'https://images.unsplash.com/photo-1584697964196-1a8c3b0b9dbe?auto=format&fit=crop&w=700&q=80', stock:40, reviews:[], sales:0, description:'Stainless steel.'}
+];
+
+let PRODUCTS = JSON.parse(localStorage.getItem('products')) || JSON.parse(JSON.stringify(defaultProducts));
+let CART = JSON.parse(localStorage.getItem('cart')) || {};
+let ORDERS = JSON.parse(localStorage.getItem('orders')) || [];
+let DISCOUNTS = JSON.parse(localStorage.getItem('discounts')) || [{code:'ART10',pct:10}];
+let THEME = JSON.parse(localStorage.getItem('theme')) || {main:'#ff6f61',accent:'#ffb347',bg:'#fffaf4',banner:''};
+let USER = JSON.parse(localStorage.getItem('user')) || null;
+let OWNER_LOGGED = localStorage.getItem('owner')==='true';
+let UI_THEME = localStorage.getItem('uiTheme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark':'light');
+
+function saveAll(){ localStorage.setItem('products', JSON.stringify(PRODUCTS)); localStorage.setItem('cart', JSON.stringify(CART)); localStorage.setItem('orders', JSON.stringify(ORDERS)); localStorage.setItem('discounts', JSON.stringify(DISCOUNTS)); localStorage.setItem('theme', JSON.stringify(THEME)); localStorage.setItem('user', JSON.stringify(USER)); localStorage.setItem('owner', OWNER_LOGGED ? 'true':'false'); localStorage.setItem('uiTheme', UI_THEME); }
+
+/* ---------------- UI Helpers ---------------- */
+function showTab(tab){
+  ['home','shop','cart','contact','owner'].forEach(t=>{
+    const el = document.getElementById(t+'Tab');
+    if(el) el.style.display = (t===tab || (t==='cart' && tab==='cart')) ? (t==='home'?'block':'block') : 'none';
+  });
+  // show/hide specific sections
+  document.getElementById('shopTab').style.display = (tab==='shop')?'block':'none';
+  document.getElementById('cartTab').style.display = (tab==='cart')?'block':'none';
+  document.getElementById('contactTab').style.display = (tab==='contact')?'block':'none';
+  document.getElementById('ownerTab').style.display = (tab==='owner')?'block':'none';
+  // owner panel state
+  if(tab==='owner'){ if(OWNER_LOGGED){ document.getElementById('ownerPanel').classList.add('open'); document.getElementById('ownerLoginPrompt').style.display='none'; } else { document.getElementById('ownerPanel').classList.remove('open'); document.getElementById('ownerLoginPrompt').style.display='block'; } }
+  // set basic active state on header buttons (optional)
+}
+
+/* ---------------- Theme ---------------- */
+function applyThemeToDOM(){
+  document.documentElement.style.setProperty('--main', THEME.main);
+  document.documentElement.style.setProperty('--accent', THEME.accent);
+  document.documentElement.style.setProperty('--bg', THEME.bg);
+  if(THEME.banner) document.querySelector('.banner').style.backgroundImage = `url('${THEME.banner}')`;
+}
+applyThemeToDOM();
+if(UI_THEME==='dark') document.documentElement.setAttribute('data-theme','dark');
+
+/* ---------------- Render Products ---------------- */
+function renderProducts(){
+  const grid = document.getElementById('productsGrid');
+  grid.innerHTML = '';
+  const q = (document.getElementById('searchInput').value||'').toLowerCase();
+  const cat = document.getElementById('categorySelect').value;
+  const sort = document.getElementById('sortSelect').value;
+  let list = PRODUCTS.filter(p=>{
+    const matchQ = !q || p.name.toLowerCase().includes(q) || (p.category && p.category.toLowerCase().includes(q));
+    const matchC = cat==='All' || p.category===cat;
+    return matchQ && matchC;
+  });
+  if(sort==='price-asc') list.sort((a,b)=>a.price-b.price);
+  if(sort==='price-desc') list.sort((a,b)=>b.price-a.price);
+  if(sort==='popular') list.sort((a,b)=> (b.sales||0)-(a.sales||0));
+  list.forEach(p=>{
+    const el = document.createElement('div'); el.className='card';
+    el.innerHTML = `
+      <div class="media"><img loading="lazy" src="${p.img}" alt="${escapeHtml(p.name)}" onclick="openLightbox('${p.img}')"></div>
+      <div class="meta"><div><strong>${escapeHtml(p.name)}</strong><div class="small">${escapeHtml(p.category)} • Stock: ${p.stock}</div></div><div class="price">₹${p.price}</div></div>
+      <div class="small">${p.reviews && p.reviews.length ? (avgRating(p) + ' ★ • ' + p.reviews.length + ' reviews') : 'No reviews yet'}</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn btn-ghost" onclick="changeSel('${p.id}', -1)">−</button>
+          <span id="sel_${p.id}">1</span>
+          <button class="btn btn-ghost" onclick="changeSel('${p.id}', 1)">+</button>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="addToCart('${p.id}')">Add</button>
+          <button class="btn btn-ghost" onclick="showProduct('${p.id}')">Details</button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(el);
+  });
+}
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function avgRating(p){ if(!p.reviews || p.reviews.length===0) return '0.0'; return (p.reviews.reduce((s,r)=>s+r.rating,0)/p.reviews.length).toFixed(1); }
+function changeSel(id, delta){ const el = document.getElementById('sel_'+id); if(!el) return; let v=Number(el.textContent||1); v+=delta; if(v<1) v=1; el.textContent=v; }
+
+/* ---------------- Cart ---------------- */
+function updateCartUI(){
+  // floating count & list
+  const cnt = Object.values(CART).reduce((s,it)=> s + it.qty,0);
+  document.getElementById('cartCount').textContent = cnt;
+  // cart page
+  const cartList = document.getElementById('cartList'); cartList.innerHTML='';
+  let total=0;
+  for(const pid in CART){
+    const it = CART[pid];
+    total += it.qty*it.price;
+    const div = document.createElement('div'); div.className='card';
+    div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center';
+    div.innerHTML = `<div style="display:flex;gap:8px;align-items:center"><img src="${it.img}" style="width:64px;height:64px;object-fit:cover;border-radius:8px"><div><strong>${escapeHtml(it.name)}</strong><div class="small">₹${it.price} x ${it.qty}</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;gap:6px"><button class="btn btn-ghost" onclick="changeQty('${pid}', ${it.qty-1})">−</button><button class="btn btn-ghost" onclick="changeQty('${pid}', ${it.qty+1})">+</button></div>
+        <button class="btn btn-ghost" onclick="removeFromCart('${pid}')">Remove</button>
+      </div>`;
+    cartList.appendChild(div);
+  }
+  document.getElementById('cartTotal').textContent = '₹' + total;
+  // floating cart
+  const fItems = document.getElementById('floatingCartItems'); if(fItems){ fItems.innerHTML=''; let ft=0; for(const pid in CART){ const it=CART[pid]; ft+=it.qty*it.price; const d=document.createElement('div'); d.className='cart-item'; d.innerHTML=`<img src="${it.img}"><div style="flex:1"><strong>${escapeHtml(it.name)}</strong><div class="small">₹${it.price} x ${it.qty}</div></div><div><button class="btn btn-ghost" onclick="changeQty('${pid}', ${it.qty-1})">−</button><button class="btn btn-ghost" onclick="changeQty('${pid}', ${it.qty+1})">+</button></div>`; fItems.appendChild(d); } document.getElementById('floatingTotal').textContent='₹'+ft; }
+  saveAll();
+}
+function addToCart(pid){
+  if(!USER){ alert('Please login (demo) to add to cart.'); openLogin(); return; }
+  const p = PRODUCTS.find(x=>x.id===pid);
+  if(!p) return;
+  const qty = Number(document.getElementById('sel_'+pid).textContent||1);
+  if(p.stock < qty) return alert('Not enough stock');
+  if(!CART[pid]) CART[pid] = {...p, qty:0};
+  CART[pid].qty += qty;
+  saveAll(); updateCartUI(); showToast(`${p.name} added to cart`);
+}
+function changeQty(pid, qty){
+  if(qty<=0) delete CART[pid]; else CART[pid].qty = qty;
+  updateCartUI();
+}
+function removeFromCart(pid){ delete CART[pid]; updateCartUI(); }
+function applyCoupon(source){
+  const input = source==='floating' ? document.getElementById('floatingCoupon') : document.getElementById('couponInput');
+  const code = input.value.trim();
+  if(!code) return alert('Enter code');
+  const found = DISCOUNTS.find(d=>d.code.toLowerCase()===code.toLowerCase());
+  if(!found) return alert('Invalid code');
+  CART._discount = found; saveAll(); updateCartUI(); showToast(`Discount ${found.code} applied (${found.pct}%)`);
+}
+function checkout(){
+  if(!USER){ openLogin(); return; }
+  if(Object.keys(CART).length===0) return alert('Cart empty');
+  // check stock
+  for(const pid in CART){ if(pid==='_discount') continue; const it=CART[pid]; const prod=PRODUCTS.find(p=>p.id===pid); if(!prod || prod.stock < it.qty) return alert(`Not enough stock for ${it.name}`); }
+  let total = 0; const items=[];
+  for(const pid in CART){ if(pid==='_discount') continue; const it=CART[pid]; total += it.qty*it.price; items.push({id:pid,name:it.name,qty:it.qty,price:it.price}); const prod=PRODUCTS.find(p=>p.id===pid); prod.stock -= it.qty; prod.sales = (prod.sales||0)+it.qty; }
+  let discount = 0;
+  if(CART._discount){ discount = Math.round(total * (CART._discount.pct/100)); total -= discount; }
+  const order = {id: uid('ord'), items, total, discount, date: new Date().toISOString(), user: USER};
+  ORDERS.push(order);
+  CART = {}; saveAll(); renderProducts(); updateCartUI(); renderOwnerProducts(); renderSales(); showToast('Order placed: ' + formatCurrency(order.total));
+}
+
+/* ----------------- Product Detail & Reviews ----------------- */
+function showProduct(pid){
+  const p = PRODUCTS.find(x=>x.id===pid); if(!p) return;
+  let reviewsHtml = '';
+  if(p.reviews && p.reviews.length) reviewsHtml = p.reviews.map(r=>`<div style="margin-bottom:8px"><strong>${escapeHtml(r.name)}</strong> <span class="small">(${r.rating}/5)</span><div class="small">${escapeHtml(r.text)}</div></div>`).join('');
+  else reviewsHtml = '<div class="small">No reviews yet</div>';
+  openModal(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div><img src="${p.img}" style="width:100%;border-radius:8px"></div>
+    <div>
+      <h3>${escapeHtml(p.name)}</h3><div class="small">${escapeHtml(p.category)} • Stock: ${p.stock}</div>
+      <h4 style="margin-top:8px">${formatCurrency(p.price)}</h4>
+      <p class="small">${escapeHtml(p.description || '')}</p>
+      <div style="margin-top:10px"><button class="btn btn-primary" onclick="addToCart('${p.id}'); closeModal()">Add to cart</button></div>
+      <hr>
+      <h4>Reviews</h4>
+      <div id="reviewsBox">${reviewsHtml}</div>
+      <input id="revName" class="input" placeholder="Your name" style="width:100%;margin-top:8px">
+      <input id="revRating" type="number" min="1" max="5" class="input" placeholder="Rating 1-5" style="width:100%;margin-top:6px">
+      <textarea id="revText" class="input" placeholder="Your review" style="width:100%;margin-top:6px"></textarea>
+      <div style="margin-top:8px"><button class="btn btn-primary" onclick="submitReview('${p.id}')">Submit Review</button></div>
+    </div>
+  </div>`);
+}
+function submitReview(pid){
+  const name = document.getElementById('revName').value.trim() || 'Anonymous';
+  const rating = Number(document.getElementById('revRating').value) || 5;
+  const text = document.getElementById('revText').value.trim() || '';
+  const p = PRODUCTS.find(x=>x.id===pid); p.reviews = p.reviews || []; p.reviews.push({name, rating, text, date: new Date().toISOString()}); saveAll(); closeModal(); showProduct(pid);
+}
+
+/* -------------------- Owner functions -------------------- */
+function ownerLogin(){
+  const email = document.getElementById('ownerEmail').value.trim();
+  const pass = document.getElementById('ownerPass').value.trim();
+  if(email===OWNER_EMAIL && pass===OWNER_PASS){ OWNER_LOGGED = true; localStorage.setItem('owner','true'); document.getElementById('ownerPanel').classList.add('open'); document.getElementById('ownerLoginPrompt').style.display='none'; renderOwnerProducts(); renderSales(); renderDiscounts(); showToast('Owner logged in'); } else alert('Invalid owner credentials');
+}
+function ownerLogout(){ OWNER_LOGGED=false; localStorage.setItem('owner','false'); document.getElementById('ownerPanel').classList.remove('open'); document.getElementById('ownerLoginPrompt').style.display='block'; showToast('Owner logged out'); }
+
+/* Owner product CRUD */
+function renderOwnerProducts(){ const list = document.getElementById('ownerProducts'); list.innerHTML=''; PRODUCTS.forEach((p,i)=>{ const d=document.createElement('div'); d.className='card'; d.style.display='flex'; d.style.justifyContent='space-between'; d.style.alignItems='center'; d.innerHTML = `<div><strong>${escapeHtml(p.name)}</strong><div class="small">${escapeHtml(p.category)} • ${p.stock} in stock • ₹${p.price}</div></div><div style="display:flex;gap:8px"><button class="btn btn-ghost" onclick="editProduct(${i})">Edit</button><button class="btn btn-ghost" onclick="deleteProduct(${i})">Delete</button></div>`; list.appendChild(d); }); }
+function openAddProduct(){ openModal(`<div><h3>Add product</h3><input id="newName" class="input" placeholder="Name"><input id="newCat" class="input" placeholder="Category"><input id="newPrice" class="input" placeholder="Price"><input id="newStock" class="input" placeholder="Stock"><input id="newImg" class="input" placeholder="Image URL"><div style="margin-top:8px"><button class="btn btn-primary" onclick="addProduct()">Add</button> <button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div></div>`); }
+function addProduct(){ const name=document.getElementById('newName').value.trim(); if(!name) return alert('Name required'); const cat=document.getElementById('newCat').value.trim()||'Accessories'; const price=Number(document.getElementById('newPrice').value)||0; const stock=Number(document.getElementById('newStock').value)||0; const img=document.getElementById('newImg').value.trim()||'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=700&q=80'; PRODUCTS.push({id:uid('p'),name,category:cat,price,stock,img,reviews:[],sales:0}); saveAll(); renderProducts(); renderOwnerProducts(); closeModal(); }
+function editProduct(i){ const p=PRODUCTS[i]; openModal(`<div><h3>Edit product</h3><input id="eName" class="input" value="${escapeHtml(p.name)}"><input id="eCat" class="input" value="${escapeHtml(p.category)}"><input id="ePrice" class="input" value="${p.price}"><input id="eStock" class="input" value="${p.stock}"><input id="eImg" class="input" value="${p.img}"><div style="margin-top:8px"><button class="btn btn-primary" onclick="saveProduct(${i})">Save</button> <button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div></div>`); }
+function saveProduct(i){ const p=PRODUCTS[i]; p.name=document.getElementById('eName').value.trim(); p.category=document.getElementById('eCat').value.trim(); p.price=Number(document.getElementById('ePrice').value)||p.price; p.stock=Number(document.getElementById('eStock').value)||p.stock; p.img=document.getElementById('eImg').value.trim()||p.img; saveAll(); renderProducts(); renderOwnerProducts(); closeModal(); }
+function deleteProduct(i){ if(confirm('Delete product?')){ PRODUCTS.splice(i,1); saveAll(); renderProducts(); renderOwnerProducts(); } }
+
+/* -------------------- Discounts & Sales -------------------- */
+function addDiscount(){ const code=document.getElementById('discCode').value.trim(); const pct=Number(document.getElementById('discPct').value)||0; if(!code || pct<=0) return alert('Enter code and percent'); DISCOUNTS.push({code,pct}); saveAll(); renderDiscounts(); showToast('Discount added'); }
+function renderDiscounts(){ const el=document.getElementById('discountsList'); el.innerHTML=''; DISCOUNTS.forEach((d,i)=>{ const div=document.createElement('div'); div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.innerHTML=`<div>${d.code} — ${d.pct}%</div><div><button class="btn btn-ghost" onclick="removeDiscount(${i})">Remove</button></div>`; el.appendChild(div); }); }
+function removeDiscount(i){ DISCOUNTS.splice(i,1); saveAll(); renderDiscounts(); }
+
+/* Sales dashboard */
+function renderSales(){ const totalOrders = ORDERS.length; const revenue = ORDERS.reduce((s,o)=>s+o.total,0); const itemsSold = ORDERS.reduce((s,o)=>s + o.items.reduce((a,b)=>a+b.qty,0),0); const el=document.getElementById('salesCards'); if(el) el.innerHTML=`<div class="card"><strong>Orders</strong><div class="small">${totalOrders}</div></div><div class="card"><strong>Revenue</strong><div class="small">₹${revenue}</div></div><div class="card"><strong>Items sold</strong><div class="small">${itemsSold}</div></div>`; }
+
+/* -------------------- Export / Import / Reset -------------------- */
+function exportData(){ const dump={PRODUCTS,ORDERS,DISCOUNTS,THEME}; const blob=new Blob([JSON.stringify(dump,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='jatin_gallery_backup.json'; a.click(); URL.revokeObjectURL(url); }
+function importData(e){ const file=e.target.files[0]; if(!file) return; const reader=new FileReader(); reader.onload = ()=>{ try{ const data=JSON.parse(reader.result); if(data.PRODUCTS) PRODUCTS=data.PRODUCTS; if(data.ORDERS) ORDERS=data.ORDERS; if(data.DISCOUNTS) DISCOUNTS=data.DISCOUNTS; if(data.THEME) THEME=data.THEME; saveAll(); applyThemeToDOM(); renderProducts(); renderOwnerProducts(); renderDiscounts(); renderSales(); showToast('Imported'); }catch(err){ alert('Invalid file'); } }; reader.readAsText(file); }
+
+/* -------------------- Theme preview & save -------------------- */
+function previewTheme(){ const main=document.getElementById('mainColor').value; const accent=document.getElementById('accentColor').value; const bg=document.getElementById('bgColor').value; const banner=document.getElementById('bannerUrl').value; document.documentElement.style.setProperty('--main', main); document.documentElement.style.setProperty('--accent', accent); document.documentElement.style.setProperty('--bg', bg); if(banner) document.querySelector('.banner').style.backgroundImage = `url('${banner}')`; }
+function saveTheme(){ THEME.main=document.getElementById('mainColor').value; THEME.accent=document.getElementById('accentColor').value; THEME.bg=document.getElementById('bgColor').value; THEME.banner=document.getElementById('bannerUrl').value; saveAll(); applyThemeToDOM(); showToast('Theme saved'); }
+function resetTheme(){ localStorage.removeItem('theme'); THEME={main:'#ff6f61',accent:'#ffb347',bg:'#fffaf4',banner:''}; applyThemeToDOM(); location.reload(); }
+
+/* -------------------- Modal / Lightbox -------------------- */
+function openModal(html){ document.getElementById('modalBox').innerHTML = html; document.getElementById('modal').classList.add('open'); }
+function closeModal(e){ if(e && e.target && e.target.id !== 'modal') return; document.getElementById('modal').classList.remove('open'); }
+
+/* -------------------- Login flows (demo) -------------------- */
+function openLogin(){ openModal(`<div><h3>Login (Demo)</h3><div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="demoLogin('google')">Login with Google</button><button class="btn btn-primary" onclick="demoLogin('phone')">Login with Phone</button></div><hr><h4>Owner</h4><input id="modalOwnerEmail" class="input" placeholder="owner email"><input id="modalOwnerPass" class="input" placeholder="password" type="password"><div style="margin-top:8px"><button class="btn btn-primary" onclick="ownerLoginModal()">Owner login</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div></div>`); }
+function demoLogin(method){ USER = {id: uid('u'), method, name: method==='google'? 'GoogleUser':'PhoneUser'}; localStorage.setItem('user', JSON.stringify(USER)); closeModal(); showToast('Logged in (demo)'); }
+function ownerLoginModal(){ const e=document.getElementById('modalOwnerEmail').value.trim(); const p=document.getElementById('modalOwnerPass').value.trim(); if(e===OWNER_EMAIL && p===OWNER_PASS){ OWNER_LOGGED=true; localStorage.setItem('owner','true'); saveAll(); closeModal(); showToast('Owner logged in'); setupOwnerUI(); } else alert('Invalid owner'); }
+function openLoginPanel(){ document.getElementById('ownerLoginPrompt').style.display='block'; }
+
+/* -------------------- Owner UI setup -------------------- */
+function setupOwnerUI(){ if(OWNER_LOGGED){ document.getElementById('ownerPanel').classList.add('open'); document.getElementById('ownerLoginPrompt').style.display='none'; renderOwnerProducts(); renderDiscounts(); renderSales(); } }
+
+/* -------------------- Utilities -------------------- */
+function uid(prefix='id'){ return prefix + Math.random().toString(36).slice(2,9); }
+function formatCurrency(n){ return '₹' + Number(n).toFixed(0); }
+function showToast(msg){ openModal(`<div style="padding:12px"><strong>${escapeHtml(msg)}</strong><div style="margin-top:8px"><button class="btn btn-ghost" onclick="closeModal()">OK</button></div></div>`); setTimeout(()=>{ try{ document.getElementById('modal').classList.remove('open'); }catch(e){} }, 1400); }
+function uidShort(){ return Math.random().toString(36).slice(2,7); }
+
+/* -------------------- Lightbox helper -------------------- */
+function openLightbox(url){ openModal(`<div style="text-align:center"><img src="${url}" style="max-width:92vw;max-height:80vh;border-radius:8px"><div style="margin-top:8px"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`); }
+
+/* -------------------- Social links setter -------------------- */
+function setSocial(platform){ const url = prompt('Enter full URL for ' + platform); if(!url) return; const id = platform==='insta'?'instaLink':'twitterLink'; document.getElementById(id).href = url; document.getElementById(id).textContent = url; showToast('Social link saved (local)'); }
+
+/* -------------------- Export helpers & init -------------------- */
+function renderOwnerProducts(){ renderProducts(); const pList = document.getElementById('ownerProducts'); pList.innerHTML=''; PRODUCTS.forEach((p,i)=>{ const el=document.createElement('div'); el.className='card'; el.style.display='flex'; el.style.justifyContent='space-between'; el.style.alignItems='center'; el.innerHTML = `<div><strong>${escapeHtml(p.name)}</strong><div class="small">${escapeHtml(p.category)} • ${p.stock} in stock • ₹${p.price}</div></div><div style="display:flex;gap:8px"><button class="btn btn-ghost" onclick="editProduct(${i})">Edit</button><button class="btn btn-ghost" onclick="deleteProduct(${i})">Delete</button></div>`; pList.appendChild(el); }); }
+function editProduct(i){ const p=PRODUCTS[i]; openModal(`<div><h3>Edit product</h3><input id="epName" class="input" value="${escapeHtml(p.name)}"><input id="epCat" class="input" value="${escapeHtml(p.category)}"><input id="epPrice" class="input" value="${p.price}"><input id="epStock" class="input" value="${p.stock}"><input id="epImg" class="input" value="${p.img}"><div style="margin-top:8px"><button class="btn btn-primary" onclick="saveProduct(${i})">Save</button> <button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div></div>`); }
+function saveProduct(i){ const p=PRODUCTS[i]; p.name=document.getElementById('epName').value.trim(); p.category=document.getElementById('epCat').value.trim(); p.price=Number(document.getElementById('epPrice').value)||p.price; p.stock=Number(document.getElementById('epStock').value)||p.stock; p.img=document.getElementById('epImg').value.trim()||p.img; saveAll(); renderProducts(); renderOwnerProducts(); closeModal(); }
+function deleteProduct(i){ if(confirm('Delete product?')){ PRODUCTS.splice(i,1); saveAll(); renderProducts(); renderOwnerProducts(); } }
+
+function exportData(){ const data={PRODUCTS,ORDERS,DISCOUNTS,THEME}; const blob=new Blob([JSON.stringify(data,null,2)], {type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='jatin_gallery_backup.json'; a.click(); URL.revokeObjectURL(url); }
+function importData(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload = ()=>{ try{ const data=JSON.parse(r.result); if(data.PRODUCTS) PRODUCTS=data.PRODUCTS; if(data.ORDERS) ORDERS=data.ORDERS; if(data.DISCOUNTS) DISCOUNTS=data.DISCOUNTS; if(data.THEME) THEME=data.THEME; saveAll(); applyThemeToDOM(); renderProducts(); renderOwnerProducts(); renderDiscounts(); renderSales(); showToast('Imported'); }catch(err){ alert('Invalid JSON'); } }; r.readAsText(f); }
+
+/* -------------------- Misc helpers -------------------- */
+function formatCurrency(n){ return '₹' + Number(n).toFixed(0); }
+function uid(pref='id'){ return pref + Math.random().toString(36).slice(2,9); }
+
+/* -------------------- Reviews & misc -------------------- */
+function applyStoredTheme(){ document.documentElement.style.setProperty('--main', THEME.main); document.documentElement.style.setProperty('--accent', THEME.accent); document.documentElement.style.setProperty('--bg', THEME.bg); if(THEME.banner) document.querySelector('.banner').style.backgroundImage = `url('${THEME.banner}')`; }
+applyStoredTheme();
+
+/* -------------------- Chat (demo) -------------------- */
+function openChat(){ openModal(`<div><h3>Chat (Demo)</h3><div class="small">This is a demo chat. We'll reply via email.</div><input id="chatMsg" class="input" placeholder="Message"><div style="margin-top:8px"><button class="btn btn-primary" onclick="sendChat()">Send</button></div></div>`); }
+function sendChat(){ const v=document.getElementById('chatMsg').value.trim(); if(!v) return; alert('Thanks! We will reply via email (demo).'); closeModal(); }
+
+/* -------------------- Small utilities & init -------------------- */
+function saveAll(){ localStorage.setItem('products', JSON.stringify(PRODUCTS)); localStorage.setItem('cart', JSON.stringify(CART)); localStorage.setItem('orders', JSON.stringify(ORDERS)); localStorage.setItem('discounts', JSON.stringify(DISCOUNTS)); localStorage.setItem('theme', JSON.stringify(THEME)); localStorage.setItem('user', JSON.stringify(USER)); localStorage.setItem('owner', OWNER_LOGGED ? 'true':'false'); localStorage.setItem('uiTheme', UI_THEME); }
+function loadAll(){ PRODUCTS = JSON.parse(localStorage.getItem('products')) || PRODUCTS; CART = JSON.parse(localStorage.getItem('cart')) || CART; ORDERS = JSON.parse(localStorage.getItem('orders')) || ORDERS; DISCOUNTS = JSON.parse(localStorage.getItem('discounts')) || DISCOUNTS; THEME = JSON.parse(localStorage.getItem('theme')) || THEME; USER = JSON.parse(localStorage.getItem('user')) || USER; OWNER_LOGGED = localStorage.getItem('owner')==='true'; }
+function showToastInline(msg){ alert(msg); }
+
+/* -------------------- UI Init -------------------- */
+function init(){
+  loadAll();
+  renderProducts();
+  updateCartUI();
+  renderOwnerProducts();
+  renderDiscounts();
+  renderSales();
+  if(OWNER_LOGGED) setupOwnerUI();
+  // tabs default
+  showTab('shop');
+  // theme pickers
+  const mc=document.getElementById('mainColor'); if(mc) mc.value = THEME.main;
+  const ac=document.getElementById('accentColor'); if(ac) ac.value = THEME.accent;
+  const bg=document.getElementById('bgColor'); if(bg) bg.value = THEME.bg;
+  const b=document.getElementById('bannerUrl'); if(b) b.value = THEME.banner || '';
+  // dark toggle
+  if(UI_THEME==='dark') { document.documentElement.setAttribute('data-theme','dark'); document.getElementById('themeToggle').textContent='☀️' } else { document.getElementById('themeToggle').textContent='🌙' }
+}
+
+function toggleDark(){ if(document.documentElement.getAttribute('data-theme')==='dark'){ document.documentElement.removeAttribute('data-theme'); UI_THEME='light'; document.getElementById('themeToggle').textContent='🌙'; } else { document.documentElement.setAttribute('data-theme','dark'); UI_THEME='dark'; document.getElementById('themeToggle').textContent='☀️'; } localStorage.setItem('uiTheme', UI_THEME); }
+
+/* helper small functions */
+function formatCurrency(n){ return '₹' + Number(n).toFixed(0); }
+function showModalHtml(html){ openModal(html); }
+
+/* -------------------- Startup -------------------- */
+init();
+
+/* basic keyboard escape to close modal */
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+// small helper functions used earlier but not yet defined
+function changeSel(id, delta){ const el=document.getElementById('sel_'+id); if(!el) return; let v=Number(el.textContent||1); v+=delta; if(v<1) v=1; el.textContent=v; }
+function submitContact(e){ e.preventDefault(); alert('Thanks — message sent (demo)'); e.target.reset(); }
+function subscribe(){ const em=document.getElementById('nlEmail').value.trim(); if(!em) return alert('Enter email'); const subs=JSON.parse(localStorage.getItem('subs')||'[]'); subs.push({email:em,date:new Date().toISOString()}); localStorage.setItem('subs', JSON.stringify(subs)); alert('Subscribed!'); }
+function renderDiscounts(){ const el=document.getElementById('discountsList'); if(!el) return; el.innerHTML=''; DISCOUNTS.forEach((d,i)=>{ const div=document.createElement('div'); div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.innerHTML=`<div>${d.code} — ${d.pct}%</div><div><button class="btn btn-ghost" onclick="removeDiscount(${i})">Remove</button></div>`; el.appendChild(div); }); }
+function removeDiscount(i){ DISCOUNTS.splice(i,1); saveAll(); renderDiscounts(); }
+function uid(prefix='id'){ return prefix + Math.random().toString(36).slice(2,9); }
+
+/* very small utility for formatCurrency duplication fix */
+function formatCurrency(n){ return '₹' + Number(n).toFixed(0); }
+
+</script>
+</body>
+</html>
+
